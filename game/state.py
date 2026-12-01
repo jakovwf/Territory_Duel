@@ -1,15 +1,15 @@
 import random
 
-from game.board import Board
+from game.board import create_random_board
 from game.constants import MAX_K, MAX_N, MIN_K, MIN_N, NEUTRAL, P1, P2
 from game.player import PlayerInfo
 
 
-def _flood_fill(board, start):
+def flood_fill(board, start):
     color = board.colors[start]
     region = {start}
     stack = [start]
-    while stack:
+    while len(stack) > 0:
         i = stack.pop()
         for j in board.neighbors[i]:
             if j not in region and board.colors[j] == color:
@@ -18,79 +18,71 @@ def _flood_fill(board, start):
     return region
 
 
+def create_initial_state(n, k, first_player):
+    if n < MIN_N or n > MAX_N:
+        raise ValueError(f"N mora biti od {MIN_N} do {MAX_N}")
+    if k < MIN_K or k > MAX_K:
+        raise ValueError(f"K mora biti od {MIN_K} do {MAX_K}")
+
+    board = create_random_board(n, k)
+    start1 = board.index(0, 0)
+    start2 = board.index(n - 1, n - 1)
+
+    while board.colors[start1] == board.colors[start2]:
+        board.colors[start2] = random.randrange(k)
+
+    region1 = flood_fill(board, start1)
+    for i in region1:
+        board.owners[i] = P1
+
+    region2 = flood_fill(board, start2)
+    for i in region2:
+        board.owners[i] = P2
+
+    players = {
+        P1: PlayerInfo(board, start1, region1),
+        P2: PlayerInfo(board, start2, region2)
+    }
+    return GameState(board, players, first_player)
+
+
 class GameState:
     def __init__(self, board, players, current_player):
         self.board = board
         self.players = players
         self.current_player = current_player
 
-    @classmethod
-    def new(cls, n, k, first_player=P1):
-        if not MIN_N <= n <= MAX_N:
-            raise ValueError(f"N mora biti od {MIN_N} do {MAX_N}")
-        if not MIN_K <= k <= MAX_K:
-            raise ValueError(f"K mora biti od {MIN_K} do {MAX_K}")
-
-        board = Board.random(n, k)
-        starts = {P1: board.index(0, 0), P2: board.index(n - 1, n - 1)}
-
-        # da pocetna polja imaju razlicite boje / mozda i ne mora?
-        if board.colors[starts[P1]] == board.colors[starts[P2]]:
-            other_colors = [c for c in range(k) if c != board.colors[starts[P1]]]
-            board.colors[starts[P2]] = random.choice(other_colors)
-
-        players = {}
-        for player, start in starts.items():
-            region = _flood_fill(board, start)
-            for i in region:
-                board.owners[i] = player
-            players[player] = PlayerInfo(board, start, region)
-
-        return cls(board, players, first_player)
-
     def opponent(self, player):
-        return P2 if player == P1 else P1
+        if player == P1:
+            return P2
+        return P1
 
-    def legal_moves(self, player=None):
-        if player is None:
-            player = self.current_player
-        me = self.players[player]
-        enemy = self.players[self.opponent(player)]
-
+    def legal_moves(self):
+        player = self.current_player
+        info = self.players[player]
         moves = set()
-        for i in me.region:
+        for i in info.region:
             for j in self.board.neighbors[i]:
-                owner = self.board.owners[j]
-                if owner == NEUTRAL:
-                    moves.add(self.board.colors[j])
-                elif owner != player:
-                    moves.add(enemy.color)
-        moves.discard(me.color)
+                color = self.board.colors[j]
+                if self.board.owners[j] != player and color != info.get_color():
+                    moves.add(color)
         return sorted(moves)
 
     def is_valid_move(self, color):
-        if not isinstance(color, int) or isinstance(color, bool):
-            return False
-        return 0 <= color < self.board.k and color in self.legal_moves()
+        return color in self.legal_moves()
 
     def is_game_over(self):
-        if any(info.size == 0 for info in self.players.values()):
+        if self.players[P1].get_size() == 0 or self.players[P2].get_size() == 0:
             return True
-        return not self.legal_moves()
+        return len(self.legal_moves()) == 0
 
     def winner(self):
         if not self.is_game_over():
             return None
-        size1 = self.players[P1].size
-        size2 = self.players[P2].size
+        size1 = self.players[P1].get_size()
+        size2 = self.players[P2].get_size()
         if size1 > size2:
             return P1
         if size2 > size1:
             return P2
         return NEUTRAL
-
-    def __str__(self):
-        lines = [str(self.board), f"Na potezu: P{self.current_player}"]
-        for player, info in self.players.items():
-            lines.append(f"P{player}: region {info.size} polja, boja {info.color}")
-        return "\n".join(lines)

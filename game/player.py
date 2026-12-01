@@ -4,11 +4,8 @@ class PlayerInfo:
         self.start = start
         self.region = region
 
-    @property
-    def color(self):
-        #boja regiona
+    def get_color(self):
         return self.board.colors[self.start]
 
-    @property
-    def size(self):
+    def get_size(self):
         return len(self.region)

@@ -4,13 +4,11 @@ __pycache__/
 *$py.class
 *.so
 
-# Virtualna okruzenja
 .venv/
 venv/
 env/
 ENV/
 
-# Testovi i alati
 .pytest_cache/
 .coverage
 htmlcov/
@@ -18,13 +16,11 @@ htmlcov/
 .ruff_cache/
 .tox/
 
-# Build / paketi
 build/
 dist/
 *.egg-info/
 .eggs/
 
-# Jupyter
 .ipynb_checkpoints/
 
 # IDE / editor
@@ -33,12 +29,10 @@ dist/
 *.swp
 *.swo
 
-# OS
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# Projekat: sacuvane partije i privremeni fajlovi
 saves/
 *.log
 *.tmp
