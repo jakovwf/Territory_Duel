@@ -30,12 +30,9 @@ class TestIgre(unittest.TestCase):
         self.assertEqual(stanje.current_player, P2)
         self.assertEqual(stanje.board.owners[0], P1)
         self.assertEqual(stanje.board.owners[24], P2)
-
-        for i in range(100):
-            stanje = create_initial_state(5, 3, P1)
-            p1 = stanje.players[P1]
-            p2 = stanje.players[P2]
-            self.assertNotEqual(p1.get_color(), p2.get_color())
+        self.assertEqual(stanje.board.owners.count(0), 23)
+        self.assertEqual(stanje.players[P1].region, {0})
+        self.assertEqual(stanje.players[P2].region, {24})
 
     def test_povezana_polja(self):
         stanje = napravi_stanje(3, [0, 0, 1,
@@ -62,12 +59,24 @@ class TestIgre(unittest.TestCase):
         stanje.current_player = P2
         self.assertEqual(stanje.legal_moves(), [2, 3])
 
+        stanje = napravi_stanje(2, [0, 0,
+                                    1, 1],
+                                   [1, 0,
+                                    0, 2])
+        self.assertEqual(stanje.legal_moves(), [0, 1])
+
     def test_regioni_se_dodiruju(self):
         stanje = napravi_stanje(2, [0, 1,
                                     2, 1],
                                    [1, 2,
                                     0, 2])
         self.assertEqual(stanje.legal_moves(), [1, 2])
+
+        stanje = napravi_stanje(2, [0, 0,
+                                    1, 0],
+                                   [1, 2,
+                                    0, 2])
+        self.assertEqual(stanje.legal_moves(), [0, 1])
 
     def test_kraj_igre(self):
         stanje = napravi_stanje(2, [0, 0,
@@ -79,7 +88,7 @@ class TestIgre(unittest.TestCase):
 
         stanje = napravi_stanje(2, [0, 0,
                                     0, 0],
-                                   [1, 2,
+                                   [2, 2,
                                     2, 2])
         self.assertEqual(stanje.legal_moves(), [])
         self.assertTrue(stanje.is_game_over())

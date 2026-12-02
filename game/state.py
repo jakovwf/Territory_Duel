@@ -1,5 +1,3 @@
-import random
-
 from game.board import create_random_board
 from game.constants import MAX_K, MAX_N, MIN_K, MIN_N, NEUTRAL, P1, P2
 from game.player import PlayerInfo
@@ -27,21 +25,12 @@ def create_initial_state(n, k, first_player):
     board = create_random_board(n, k)
     start1 = board.index(0, 0)
     start2 = board.index(n - 1, n - 1)
-
-    while board.colors[start1] == board.colors[start2]:
-        board.colors[start2] = random.randrange(k)
-
-    region1 = flood_fill(board, start1)
-    for i in region1:
-        board.owners[i] = P1
-
-    region2 = flood_fill(board, start2)
-    for i in region2:
-        board.owners[i] = P2
+    board.owners[start1] = P1
+    board.owners[start2] = P2
 
     players = {
-        P1: PlayerInfo(board, start1, region1),
-        P2: PlayerInfo(board, start2, region2)
+        P1: PlayerInfo(board, start1, {start1}),
+        P2: PlayerInfo(board, start2, {start2})
     }
     return GameState(board, players, first_player)
 
@@ -59,13 +48,11 @@ class GameState:
 
     def legal_moves(self):
         player = self.current_player
-        info = self.players[player]
         moves = set()
-        for i in info.region:
+        for i in self.players[player].region:
             for j in self.board.neighbors[i]:
-                color = self.board.colors[j]
-                if self.board.owners[j] != player and color != info.get_color():
-                    moves.add(color)
+                if self.board.owners[j] != player:
+                    moves.add(self.board.colors[j])
         return sorted(moves)
 
     def is_valid_move(self, color):
