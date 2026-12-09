@@ -4,13 +4,16 @@ from game.constants import NEUTRAL, PALETTE
 
 
 class Board:
-    def __init__(self, n, k, palette, colors, owners):
+    def __init__(self, n, k, palette, colors, owners, neighbors=None):
         self.n = n
         self.k = k
         self.palette = palette
         self.colors = colors
         self.owners = owners
-        self.neighbors = self.find_neighbors()
+        if neighbors is None:
+            self.neighbors = self.find_neighbors()
+        else:
+            self.neighbors = neighbors
 
     def index(self, r, c):
         return r * self.n + c
@@ -35,6 +38,11 @@ class Board:
                 near.append(self.index(r, c + 1))
             neighbors.append(near)
         return neighbors
+
+    def copy(self):
+        colors = list(self.colors)
+        owners = list(self.owners)
+        return Board(self.n, self.k, self.palette, colors, owners, self.neighbors)
 
 
 def create_random_board(n, k):

@@ -16,6 +16,20 @@ def flood_fill(board, start):
     return region
 
 
+def conquer(board, region, color, player):
+    visited = set(region)
+    new_fields = set()
+    stack = list(region)
+    while len(stack) > 0:
+        i = stack.pop()
+        for j in board.neighbors[i]:
+            if j not in visited and board.colors[j] == color and board.owners[j] != player:
+                visited.add(j)
+                new_fields.add(j)
+                stack.append(j)
+    return new_fields
+
+
 def create_initial_state(n, k, first_player):
     if n < MIN_N or n > MAX_N:
         raise ValueError(f"N mora biti od {MIN_N} do {MAX_N}")
@@ -73,3 +87,40 @@ class GameState:
         if size2 > size1:
             return P2
         return NEUTRAL
+
+    def apply_move(self, color):
+        if not self.is_valid_move(color):
+            raise ValueError(f"Boja {color} nije dozvoljen potez")
+
+        player = self.current_player
+        opponent = self.opponent(player)
+        new_fields = conquer(self.board, self.players[player].region, color, player)
+
+        for i in new_fields:
+            if self.board.owners[i] == opponent:
+                self.players[opponent].region.discard(i)
+            self.board.owners[i] = player
+            self.players[player].region.add(i)
+
+        for i in self.players[player].region:
+            self.board.colors[i] = color
+
+        self.current_player = opponent
+
+    def clone(self):
+        board = self.board.copy()
+        old1 = self.players[P1]
+        old2 = self.players[P2]
+        players = {
+            P1: PlayerInfo(board, old1.start, set(old1.region)),
+            P2: PlayerInfo(board, old2.start, set(old2.region))
+        }
+        return GameState(board, players, self.current_player)
+
+    def next_states(self):
+        states = []
+        for color in self.legal_moves():
+            new_state = self.clone()
+            new_state.apply_move(color)
+            states.append((color, new_state))
+        return states
