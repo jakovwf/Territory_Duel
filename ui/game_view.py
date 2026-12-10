@@ -1,6 +1,8 @@
 import tkinter as tk
+from tkinter import filedialog
 
 from game.constants import NEUTRAL, P1, P2
+from game.serialization import save_state
 from game.state import create_initial_state
 
 DOT_COLORS = {P1: "black", P2: "white"}
@@ -37,6 +39,7 @@ class GameView(tk.Frame):
         buttons.pack(side="top", pady=5)
         tk.Button(buttons, text="Nazad u meni", command=self.on_back).pack(side="left", padx=5)
         tk.Button(buttons, text="Nova igra", command=self.new_game).pack(side="left", padx=5)
+        tk.Button(buttons, text="Sačuvaj stanje", command=self.save_game).pack(side="left", padx=5)
 
     def _build_palette(self):
         for b in self.color_buttons:
@@ -108,21 +111,52 @@ class GameView(tk.Frame):
         self.message_label.config(text=text)
 
     def on_color_chosen(self, color):
-        if self.state.is_valid_move(color):
-            self.set_message(f"Potez je ispravan (boja {color})")
-        else:
-            self.set_message(f"Potez nije ispravan (boja {color})")
+        if self.state.is_game_over():
+            return
+        if self.settings.is_computer(self.state.current_player):
+            return
+        self.play(color)
+
+    def play(self, color):
+        if not self.state.is_valid_move(color):
+            self.set_message(f"Potez nije ispravan (boja {color}), izaberite drugu boju")
+            return
+        self.state.apply_move(color)
+        self.set_message("")
+        self.after_move()
+
+    def end_message(self):
+        size1 = self.state.players[P1].get_size()
+        size2 = self.state.players[P2].get_size()
+        winner = self.state.winner()
+        if size1 == 0 or size2 == 0:
+            return f"Kraj igre: P{winner} je preuzeo ceo protivnički region i pobedio"
+        if winner == NEUTRAL:
+            return (f"Kraj igre: P{self.state.current_player} nema dozvoljen potez, "
+                    f"nerešeno ({size1} : {size2})")
+        return (f"Kraj igre: P{self.state.current_player} nema dozvoljen potez, "
+                f"pobednik je P{winner} ({size1} : {size2})")
+
+    def save_game(self):
+        path = filedialog.asksaveasfilename(
+            title="Sačuvaj stanje",
+            defaultextension=".json",
+            filetypes=[("JSON fajlovi", "*.json"), ("Svi fajlovi", "*.*")])
+        if not path:
+            return
+        try:
+            save_state(self.state, path)
+        except Exception as e:
+            self.set_message(f"Greška pri čuvanju: {e}")
+            return
+        self.set_message("Stanje je sačuvano")
 
     def after_move(self):
         self.update_status()
         self.update_palette()
         self.redraw()
         if self.state.is_game_over():
-            winner = self.state.winner()
-            if winner == NEUTRAL:
-                self.set_message("Kraj igre: nerešeno")
-            else:
-                self.set_message(f"Kraj igre: pobednik je P{winner}")
+            self.set_message(self.end_message())
         elif self.settings.is_computer(self.state.current_player):
             self.request_computer_move()
 
