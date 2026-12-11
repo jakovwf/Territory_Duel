@@ -3,7 +3,7 @@ import unittest
 from game.board import Board
 from game.constants import P1, P2, PALETTE
 from game.player import PlayerInfo
-from game.state import GameState, create_initial_state, flood_fill
+from game.state import GameState, create_initial_state
 
 
 def napravi_stanje(n, boje, vlasnici):
@@ -33,15 +33,6 @@ class TestIgre(unittest.TestCase):
         self.assertEqual(stanje.board.owners.count(0), 23)
         self.assertEqual(stanje.players[P1].region, {0})
         self.assertEqual(stanje.players[P2].region, {24})
-
-    def test_povezana_polja(self):
-        stanje = napravi_stanje(3, [0, 0, 1,
-                                    1, 0, 2,
-                                    0, 3, 4],
-                                   [1, 1, 0,
-                                    0, 1, 0,
-                                    0, 0, 2])
-        self.assertEqual(flood_fill(stanje.board, 0), {0, 1, 4})
 
     def test_dozvoljeni_potezi(self):
         stanje = napravi_stanje(3, [0, 1, 2,

@@ -3,19 +3,6 @@ from game.constants import MAX_K, MAX_N, MIN_K, MIN_N, NEUTRAL, P1, P2
 from game.player import PlayerInfo
 
 
-def flood_fill(board, start):
-    color = board.colors[start]
-    region = {start}
-    stack = [start]
-    while len(stack) > 0:
-        i = stack.pop()
-        for j in board.neighbors[i]:
-            if j not in region and board.colors[j] == color:
-                region.add(j)
-                stack.append(j)
-    return region
-
-
 def conquer(board, region, color, player):
     visited = set(region)
     new_fields = set()
