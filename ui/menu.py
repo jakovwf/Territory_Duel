@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import filedialog
 
-from game.constants import MAX_K, MAX_N, MIN_K, MIN_N, P1, P2
+from game.constants import DEFAULT_DEPTH, MAX_DEPTH, MAX_K, MAX_N, MIN_DEPTH, MIN_K, MIN_N, P1, P2
 from game.serialization import load_state
 from game.state import create_initial_state
 from ui.config import HUMAN_VS_COMPUTER, HUMAN_VS_HUMAN, GameConfig
@@ -18,6 +18,7 @@ class MenuFrame(tk.Frame):
         self.hh_first_var = tk.IntVar(value=P1)
         self.n_var = tk.StringVar(value="10")
         self.k_var = tk.StringVar(value="8")
+        self.depth_var = tk.StringVar(value=str(DEFAULT_DEPTH))
 
         self._build()
         self._update_mode_options()
@@ -48,6 +49,11 @@ class MenuFrame(tk.Frame):
         as_box.pack(fill="x", pady=5)
         tk.Radiobutton(as_box, text="P1", variable=self.human_as_var, value=P1).pack(side="left")
         tk.Radiobutton(as_box, text="P2", variable=self.human_as_var, value=P2).pack(side="left")
+
+        depth_box = tk.LabelFrame(self.hc_frame, text="Računar", padx=10, pady=5)
+        depth_box.pack(fill="x", pady=5)
+        tk.Label(depth_box, text=f"Dubina ({MIN_DEPTH}-{MAX_DEPTH}):").pack(side="left")
+        tk.Spinbox(depth_box, from_=MIN_DEPTH, to=MAX_DEPTH, textvariable=self.depth_var, width=5).pack(side="left", padx=5)
 
         size_box = tk.LabelFrame(self, text="Tabla", padx=10, pady=5)
         size_box.pack(fill="x", pady=5)
@@ -84,7 +90,12 @@ class MenuFrame(tk.Frame):
             return None
         return value
 
-    def _make_config(self, n, k):
+    def _read_depth(self):
+        if self.mode_var.get() == HUMAN_VS_HUMAN:
+            return DEFAULT_DEPTH
+        return self._read_int(self.depth_var, "Dubina", MIN_DEPTH, MAX_DEPTH)
+
+    def _make_config(self, n, k, depth):
         if self.mode_var.get() == HUMAN_VS_COMPUTER:
             human = self.human_as_var.get()
             if human == P1:
@@ -95,7 +106,7 @@ class MenuFrame(tk.Frame):
                 first = human
             else:
                 first = computer
-            return GameConfig(n, k, first, computer)
+            return GameConfig(n, k, first, computer, depth)
         return GameConfig(n, k, self.hh_first_var.get())
 
     def _on_play(self):
@@ -105,7 +116,10 @@ class MenuFrame(tk.Frame):
         k = self._read_int(self.k_var, "K", MIN_K, MAX_K)
         if k is None:
             return
-        config = self._make_config(n, k)
+        depth = self._read_depth()
+        if depth is None:
+            return
+        config = self._make_config(n, k, depth)
         state = create_initial_state(n, k, config.first_player)
         self._show_error("")
         self.on_start(state, config)
@@ -119,12 +133,15 @@ class MenuFrame(tk.Frame):
         self.load_from_path(path)
 
     def load_from_path(self, path):
+        depth = self._read_depth()
+        if depth is None:
+            return
         try:
             state = load_state(path)
         except Exception as e:
             self._show_error(f"Greška pri učitavanju: {e}")
             return
-        config = self._make_config(state.board.n, state.board.k)
+        config = self._make_config(state.board.n, state.board.k, depth)
         config.first_player = state.current_player
         self._show_error("")
         self.on_start(state, config)

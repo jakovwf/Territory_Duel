@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import filedialog
 
+from game.ai import best_move
 from game.constants import NEUTRAL, P1, P2
 from game.serialization import save_state
 from game.state import create_initial_state
@@ -15,6 +16,7 @@ class GameView(tk.Frame):
         self.settings = config
         self.on_back = on_back
         self.color_buttons = []
+        self.computer_move_id = None
 
         self._build()
         self._build_palette()
@@ -37,7 +39,7 @@ class GameView(tk.Frame):
 
         buttons = tk.Frame(self)
         buttons.pack(side="top", pady=5)
-        tk.Button(buttons, text="Nazad u meni", command=self.on_back).pack(side="left", padx=5)
+        tk.Button(buttons, text="Nazad u meni", command=self.go_back).pack(side="left", padx=5)
         tk.Button(buttons, text="Nova igra", command=self.new_game).pack(side="left", padx=5)
         tk.Button(buttons, text="Sačuvaj stanje", command=self.save_game).pack(side="left", padx=5)
 
@@ -161,9 +163,25 @@ class GameView(tk.Frame):
             self.request_computer_move()
 
     def request_computer_move(self):
-        self.set_message("Računar je na potezu (još nije implementirano)")
+        self.set_message("Računar razmišlja...")
+        self.computer_move_id = self.after(100, self.play_computer_move)
+
+    def play_computer_move(self):
+        self.computer_move_id = None
+        color = best_move(self.state, self.state.current_player, self.settings.depth)
+        self.play(color)
+
+    def cancel_computer_move(self):
+        if self.computer_move_id is not None:
+            self.after_cancel(self.computer_move_id)
+            self.computer_move_id = None
+
+    def go_back(self):
+        self.cancel_computer_move()
+        self.on_back()
 
     def new_game(self):
+        self.cancel_computer_move()
         self.state = create_initial_state(self.settings.n, self.settings.k,
                                           self.settings.first_player)
         self.set_message("")
