@@ -164,10 +164,11 @@ class GameView(tk.Frame):
 
     def request_computer_move(self):
         self.set_message("Računar razmišlja...")
-        self.computer_move_id = self.after(100, self.play_computer_move)
+        self.computer_move_id = self.after(0, self.play_computer_move)
 
     def play_computer_move(self):
         self.computer_move_id = None
+        self.update_idletasks()
         color = best_move(self.state, self.state.current_player, self.settings.depth)
         self.play(color)
 
